@@ -1,0 +1,16 @@
+name: Get Telegram Group ID
+
+on:
+  workflow_dispatch:
+
+jobs:
+  get-id:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Get group ID
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+        run: python3 get_chat_id.py
