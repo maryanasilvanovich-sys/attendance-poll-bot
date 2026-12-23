@@ -1,53 +1,57 @@
+
 name: Telegram Attendance Poll
 
 on:
-schedule:
-- cron: "0 9 * * 1,3"
-workflow_dispatch:
+  schedule:
+    - cron: "0 9 * * 1,3"
+  workflow_dispatch:
 
 jobs:
-send-poll:
-runs-on: ubuntu-latest
-steps:
-- name: Publish Telegram poll
-env:
-BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-CHAT_ID: ${{ secrets.CHAT_ID }}
-run: |
-python3 - <<'PY'
-import os
-import json
-import urllib.request
-from datetime import datetime, timezone, timedelta
-      token = os.environ["BOT_TOKEN"]
-      chat_id = os.environ["CHAT_ID"]
+  send-poll:
+    runs-on: ubuntu-latest
 
-      data = {
-          "chat_id": chat_id,
-          "question": "посещение сегодня",
-          "options": [
-              {"text": "да"},
-              {"text": "нет"},
-              {"text": "я тренер"}
-          ],
-          "is_anonymous": False,
-          "allows_multiple_answers": False,
-          "close_date": int(
-              (datetime.now(timezone.utc) + timedelta(hours=6)).timestamp()
+    steps:
+      - name: Publish Telegram poll
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import json
+          import urllib.request
+          from datetime import datetime, timezone, timedelta
+
+          token = os.environ["BOT_TOKEN"]
+          chat_id = os.environ["CHAT_ID"]
+
+          data = {
+              "chat_id": chat_id,
+              "question": "Посещение сегодня",
+              "options": [
+                  {"text": "Да"},
+                  {"text": "Нет"},
+                  {"text": "Я тренер"}
+              ],
+              "is_anonymous": False,
+              "allows_multiple_answers": False,
+              "close_date": int(
+                  (datetime.now(timezone.utc) +
+                   timedelta(hours=6)).timestamp()
+              )
+          }
+
+          request = urllib.request.Request(
+              f"https://api.telegram.org/bot{token}/sendPoll",
+              data=json.dumps(data).encode("utf-8"),
+              headers={"Content-Type": "application/json"}
           )
-      }
 
-      request = urllib.request.Request(
-          f"https://api.telegram.org/bot{token}/sendPoll",
-          data=json.dumps(data).encode("utf-8"),
-          headers={"Content-Type": "application/json"}
-      )
+          with urllib.request.urlopen(request) as response:
+              result = json.loads(response.read())
 
-      with urllib.request.urlopen(request) as response:
-          result = json.loads(response.read())
+          if not result.get("ok"):
+              raise RuntimeError(str(result))
 
-      if not result.get("ok"):
-          raise RuntimeError(str(result))
-
-      print("Опрос успешно опубликован!")
-      PY
+          print("Опрос успешно опубликован!")
+          PY
